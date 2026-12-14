@@ -10,7 +10,12 @@ Quita el desenfoque de movimiento de tus fotos **en el navegador**, sin subir na
 - La foto se trocea en teselas de 256×256 con solape de 32 px y se recompone con mezcla lineal. Lado largo máximo: 4096 px.
 - Prueba interna: una imagen sintética con desenfoque horizontal sube de 26,1 dB a 32,7 dB de PSNR.
 
+## Modo pixelado / baja resolución
+Segundo modelo: **Real-ESRGAN realesr-general-x4v3** (SRVGGNetCompact, BSD-3, ~5 MB), exportado con `_build/export_esrgan.py`. Amplía ×4 (o ×2 reduciendo el resultado) y se aplica por teselas de 128×128 (entrada máx. 1024 px de lado largo). El modelo se descarga solo si se elige este modo. Está entrenado con criterio perceptual: la imagen se ve más limpia, pero su PSNR frente al original puede ser inferior al de una ampliación bilineal.
+
 ## Límites
+Un mosaico de censura (cara o matrícula pixelada a propósito) **no se puede recuperar**: la información se destruyó y cualquier modelo solo inventaría detalle.
+
 Entrenado para desenfoque de movimiento (GoPro). No arregla fotos desenfocadas por mal enfoque ni inventa detalle.
 
 ## Reconstruir
@@ -20,4 +25,4 @@ python _build/build.py          # genera index.html (inserta el logo)
 Para regenerar el modelo hay que descargar `NAFNet-GoPro-width32.pth` del repositorio oficial de NAFNet y ejecutar `python _build/export.py`.
 
 ## Licencias
-Código: MIT. Modelo y arquitectura: MIT © megvii-model (`LICENSE-NAFNet`). onnxruntime-web: MIT © Microsoft.
+Código: MIT. Modelo y arquitectura: MIT © megvii-model (`LICENSE-NAFNet`). Real-ESRGAN: BSD-3 © xinntao (`LICENSE-RealESRGAN`). onnxruntime-web: MIT © Microsoft.

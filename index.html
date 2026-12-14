@@ -44,6 +44,8 @@ progress{width:100%;height:10px;accent-color:var(--ac)}
 .card li,.card p{color:var(--mut)}
 footer{text-align:center;color:var(--mut);font-size:14px;padding:20px}
 #cmp.show{display:block}
+#cIn.pix{image-rendering:pixelated}
+select{background:var(--card2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font:inherit}
 .hidden{display:none!important}
 </style>
 </head>
@@ -60,6 +62,8 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:20px}
   <div class="hero">
     <p id="t_intro"></p>
   </div>
+
+  <div class="row"><select id="mode"></select><select id="scale" class="hidden"></select></div>
 
   <div id="drop" tabindex="0" role="button">
     <b id="t_drop"></b><br><span class="stat" id="t_drop2"></span>
@@ -103,14 +107,20 @@ before:"Original",after:"Resultado",loadingModel:"Cargando el modelo (70 MB, sol
 running:"Procesando",done:"Hecho en",backend:"Motor",notimg:"Eso no parece una imagen.",resized:"Imagen reducida a {n} px de lado largo para que quepa en memoria.",
 h_how:"Cómo funciona",how:"Usa NAFNet (Chen et al., ECCV 2022, licencia MIT) entrenado con el conjunto GoPro, convertido a ONNX y ejecutado con onnxruntime-web (WebGPU o WASM). La foto se divide en teselas de 256×256 con solape y se recompone con mezcla suave.",
 h_lim:"Límites honestos",lim:["Está entrenado para desenfoque de movimiento. Una foto desenfocada por mal enfoque o con mucho ruido mejorará poco.","No inventa detalle que no existe: afila lo que el movimiento ha emborronado.","Con WebGPU (Chrome/Edge recientes) tarda segundos; sin él usa WASM, bastante más lento en fotos grandes."],
-foot:"Un proyecto de Un Fantasma en el Sistema · Modelo NAFNet © megvii-model (MIT)"},
+m_deblur:"Desenfoque de movimiento (NAFNet)",m_sr:"Pixelado / baja resolución (Real-ESRGAN)",goSr:"Quitar pixelado",scaleLbl:"Ampliar ×",
+loadingSr:"Cargando el modelo (5 MB)…",how2:"El modo de pixelado usa Real-ESRGAN realesr-general-x4v3 (BSD-3), una red de superresolución compacta: amplía ×4 (o ×2) y reconstruye bordes y texturas.",
+lim2:"Un mosaico de censura (cara o matrícula pixelada a propósito) no se puede recuperar: la información se destruyó y el modelo solo inventaría detalle plausible.",resizedSr:"Imagen reducida a {n} px de lado largo (la salida será ×4).",
+foot:"Un proyecto de Un Fantasma en el Sistema · NAFNet © megvii-model (MIT) · Real-ESRGAN © xinntao (BSD-3)"},
 en:{intro:"Recover sharpness in photos blurred by camera or subject motion. The NAFNet neural network runs in your browser: your photo never leaves your computer.",
 drop:"Drop a photo here, paste with Ctrl+V or click to choose",drop2:"JPG, PNG or WebP",go:"Remove blur",dl:"Download PNG",
 before:"Original",after:"Result",loadingModel:"Loading the model (70 MB, first time only)…",ready:"Ready.",
 running:"Processing",done:"Done in",backend:"Engine",notimg:"That does not look like an image.",resized:"Image reduced to {n} px on its long side to fit in memory.",
 h_how:"How it works",how:"It uses NAFNet (Chen et al., ECCV 2022, MIT license) trained on the GoPro dataset, converted to ONNX and run with onnxruntime-web (WebGPU or WASM). The photo is split into overlapping 256×256 tiles and blended back together.",
 h_lim:"Honest limits",lim:["It is trained for motion blur. Out-of-focus or very noisy photos improve little.","It does not invent detail that is not there: it sharpens what motion smeared.","With WebGPU (recent Chrome/Edge) it takes seconds; without it, WASM is much slower on large photos."],
-foot:"A project by Un Fantasma en el Sistema · NAFNet model © megvii-model (MIT)"}};
+m_deblur:"Motion blur (NAFNet)",m_sr:"Pixelation / low resolution (Real-ESRGAN)",goSr:"Remove pixelation",scaleLbl:"Upscale ×",
+loadingSr:"Loading the model (5 MB)…",how2:"Pixelation mode uses Real-ESRGAN realesr-general-x4v3 (BSD-3), a compact super-resolution network: it upscales ×4 (or ×2) and rebuilds edges and textures.",
+lim2:"A censorship mosaic (a deliberately pixelated face or plate) cannot be recovered: the information is gone and the model would only invent plausible detail.",resizedSr:"Image reduced to {n} px on its long side (output will be ×4).",
+foot:"A project by Un Fantasma en el Sistema · NAFNet © megvii-model (MIT) · Real-ESRGAN © xinntao (BSD-3)"}};
 let lang=localStorage.getItem("gd_lang")||(navigator.language||"es").slice(0,2)==="en"?"en":"es";
 if(localStorage.getItem("gd_lang"))lang=localStorage.getItem("gd_lang");
 const $=id=>document.getElementById(id);
@@ -122,6 +132,13 @@ function applyLang(){
   $("t_h_how").textContent=T("h_how");$("t_how").textContent=T("how");$("t_h_lim").textContent=T("h_lim");
   $("t_lim").innerHTML="";T("lim").forEach(x=>{const li=document.createElement("li");li.textContent=x;$("t_lim").appendChild(li)});
   $("t_foot").textContent=T("foot");
+  $("t_how").textContent=T("how")+" "+T("how2");
+  const li=document.createElement("li");li.textContent=T("lim2");$("t_lim").appendChild(li);
+  const mv=$("mode").value||"deblur";$("mode").innerHTML="";
+  [["deblur",T("m_deblur")],["sr",T("m_sr")]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;$("mode").appendChild(o)});$("mode").value=mv;
+  const sv=$("scale").value||"4";$("scale").innerHTML="";
+  [4,2].forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=T("scaleLbl")+n;$("scale").appendChild(o)});$("scale").value=sv;
+  $("go").textContent=$("mode").value==="sr"?T("goSr"):T("go");
 }
 $("lang").onclick=()=>{lang=lang==="es"?"en":"es";localStorage.setItem("gd_lang",lang);applyLang()};
 function applyTheme(t){document.documentElement.dataset.theme=t;$("theme").textContent=t==="dark"?"☾":"☀";localStorage.setItem("gd_theme",t)}
@@ -129,25 +146,43 @@ $("theme").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark
 applyTheme(localStorage.getItem("gd_theme")||"dark");applyLang();
 
 /* ---------- estado ---------- */
-const TILE=256, OVER=32, STRIDE=TILE-OVER, MAXSIDE=4096;
-let srcImg=null, srcData=null, W=0,H=0, outCanvas=null, sessionP=null, backend="";
+const MODES={
+  deblur:{model:"models/nafnet_gopro_w32.onnx",tile:256,over:32,scale:1,maxSide:4096,loading:"loadingModel"},
+  sr:{model:"models/realesr_general_x4v3.onnx",tile:128,over:16,scale:4,maxSide:1024,loading:"loadingSr"}
+};
+let srcBmp=null,srcImg=null,srcData=null,W=0,H=0,outCanvas=null,backend="",resizeMsg="";
+const sessions={};
+const curMode=()=>MODES[$("mode").value];
 
 function setStatus(s,err){$("status").textContent=s;$("status").className="stat"+(err?" err":"")}
 
 /* ---------- carga de imagen ---------- */
-async function loadFile(f){
-  if(!f||!f.type.startsWith("image/")){setStatus(T("notimg"),true);return}
-  const bmp=await createImageBitmap(f);
-  let w=bmp.width,h=bmp.height,msg="";
+function prepare(){
+  if(!srcBmp)return;
+  const M=curMode();
+  let w=srcBmp.width,h=srcBmp.height;resizeMsg="";
   const m=Math.max(w,h);
-  if(m>MAXSIDE){const k=MAXSIDE/m;w=Math.round(w*k);h=Math.round(h*k);msg=T("resized").replace("{n}",MAXSIDE)}
+  if(m>M.maxSide){const k=M.maxSide/m;w=Math.round(w*k);h=Math.round(h*k);
+    resizeMsg=T($("mode").value==="sr"?"resizedSr":"resized").replace("{n}",M.maxSide)}
   const c=document.createElement("canvas");c.width=w;c.height=h;
-  c.getContext("2d").drawImage(bmp,0,0,w,h);
+  c.getContext("2d").drawImage(srcBmp,0,0,w,h);
   srcImg=c;W=w;H=h;srcData=c.getContext("2d").getImageData(0,0,w,h);
   outCanvas=null;$("dl").disabled=true;$("go").disabled=false;
   $("info").textContent=w+" × "+h;
-  drawCompare(c,c);setStatus(msg||T("ready"));
+  drawCompare(c,c);setStatus(resizeMsg||T("ready"));
 }
+async function loadFile(f){
+  if(!f||!f.type.startsWith("image/")){setStatus(T("notimg"),true);return}
+  srcBmp=await createImageBitmap(f);prepare();
+}
+function onMode(){
+  const sr=$("mode").value==="sr";
+  $("scale").classList.toggle("hidden",!sr);
+  $("go").textContent=sr?T("goSr"):T("go");
+  $("cIn").classList.toggle("pix",sr);
+  prepare();
+}
+$("mode").onchange=onMode;
 $("drop").onclick=()=>$("file").click();
 $("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" ")$("file").click()};
 $("file").onchange=e=>loadFile(e.target.files[0]);
@@ -157,13 +192,14 @@ $("drop").addEventListener("drop",e=>loadFile(e.dataTransfer.files[0]));
 window.addEventListener("paste",e=>{const f=[...e.clipboardData.files][0];if(f)loadFile(f)});
 
 /* ---------- modelo ---------- */
-async function getSession(){
-  if(sessionP)return sessionP;
-  sessionP=(async()=>{
+function getSession(key){
+  if(sessions[key])return sessions[key];
+  const M=MODES[key];
+  const p=(async()=>{
     ort.env.wasm.wasmPaths=new URL("ort/",document.baseURI).href;
     ort.env.wasm.numThreads=1; // GitHub Pages no manda COOP/COEP: sin hilos
-    setStatus(T("loadingModel"));
-    const buf=await (await fetch("models/nafnet_gopro_w32.onnx")).arrayBuffer();
+    setStatus(T(M.loading));
+    const buf=await (await fetch(M.model)).arrayBuffer();
     const eps=[];
     if(navigator.gpu){
       try{const ad=await navigator.gpu.requestAdapter(); if(ad)eps.push("webgpu")}catch(e){}
@@ -178,26 +214,28 @@ async function getSession(){
     }
     throw lastErr;
   })();
-  sessionP.catch(()=>{sessionP=null});
-  return sessionP;
+  sessions[key]=p;
+  p.catch(()=>{delete sessions[key]});
+  return p;
 }
 
 /* ---------- inferencia por teselas ---------- */
 const mir=(i,n)=>{if(n===1)return 0;const p=2*n-2;i=((i%p)+p)%p;return i<n?i:p-i};
-function weightWin(){ // rampa lineal en los bordes solapados
-  const w=new Float32Array(TILE);
-  for(let i=0;i<TILE;i++){const d=Math.min(i,TILE-1-i);w[i]=Math.min(1,(d+1)/OVER)}
+function weightWin(n,over){ // rampa lineal en los bordes solapados
+  const w=new Float32Array(n);
+  for(let i=0;i<n;i++){const d=Math.min(i,n-1-i);w[i]=Math.min(1,(d+1)/over)}
   return w;
 }
 async function run(){
   if(!srcData)return;
-  $("go").disabled=true;$("dl").disabled=true;
+  $("go").disabled=true;$("dl").disabled=true;$("mode").disabled=true;
   const t0=performance.now();
+  const key=$("mode").value, M=MODES[key], TILE=M.tile, S=M.scale, STRIDE=TILE-M.over;
   try{
-    const sess=await getSession();
-    const px=srcData.data, plane=W*H;
-    const acc=new Float32Array(plane*3), wsum=new Float32Array(plane);
-    const win=weightWin();
+    const sess=await getSession(key);
+    const px=srcData.data, OW=W*S, OH=H*S, oplane=OW*OH, TO=TILE*S;
+    const acc=new Float32Array(oplane*3), wsum=new Float32Array(oplane);
+    const win=weightWin(TO,M.over*S);
     const xs=[],ys=[];
     for(let x=0;;x+=STRIDE){xs.push(x);if(x+TILE>=W)break}
     for(let y=0;;y+=STRIDE){ys.push(y);if(y+TILE>=H)break}
@@ -205,7 +243,6 @@ async function run(){
     $("prog").classList.remove("hidden");$("prog").max=total;$("prog").value=0;
     const inBuf=new Float32Array(3*TILE*TILE);
     for(const y0 of ys)for(const x0 of xs){
-      // tesela con reflexión en los bordes
       for(let ty=0;ty<TILE;ty++){
         const sy=mir(y0+ty,H);
         for(let tx=0;tx<TILE;tx++){
@@ -214,13 +251,14 @@ async function run(){
         }
       }
       const res=await sess.run({input:new ort.Tensor("float32",inBuf,[1,3,TILE,TILE])});
-      const out=res.output.data;
-      for(let ty=0;ty<TILE;ty++){
-        const y=y0+ty;if(y>=H)break;
-        for(let tx=0;tx<TILE;tx++){
-          const x=x0+tx;if(x>=W)break;
-          const wgt=win[ty]*win[tx], o=ty*TILE+tx, i=y*W+x;
-          acc[i]+=out[o]*wgt;acc[plane+i]+=out[TILE*TILE+o]*wgt;acc[2*plane+i]+=out[2*TILE*TILE+o]*wgt;
+      const out=res.output.data, TT=TO*TO;
+      const X0=x0*S, Y0=y0*S;
+      for(let ty=0;ty<TO;ty++){
+        const y=Y0+ty;if(y>=OH)break;
+        for(let tx=0;tx<TO;tx++){
+          const x=X0+tx;if(x>=OW)break;
+          const wgt=win[ty]*win[tx], o=ty*TO+tx, i=y*OW+x;
+          acc[i]+=out[o]*wgt;acc[oplane+i]+=out[TT+o]*wgt;acc[2*oplane+i]+=out[2*TT+o]*wgt;
           wsum[i]+=wgt;
         }
       }
@@ -228,20 +266,26 @@ async function run(){
       setStatus(T("running")+" "+n+"/"+total+"…");
       await new Promise(r=>setTimeout(r,0)); // deja respirar a la UI
     }
-    const oc=document.createElement("canvas");oc.width=W;oc.height=H;
-    const octx=oc.getContext("2d"), id=octx.createImageData(W,H), d=id.data;
-    for(let i=0;i<plane;i++){
+    let oc=document.createElement("canvas");oc.width=OW;oc.height=OH;
+    const octx=oc.getContext("2d"), id=octx.createImageData(OW,OH), d=id.data;
+    for(let i=0;i<oplane;i++){
       const k=1/wsum[i], p=i*4;
-      d[p]=clamp8(acc[i]*k);d[p+1]=clamp8(acc[plane+i]*k);d[p+2]=clamp8(acc[2*plane+i]*k);d[p+3]=255;
+      d[p]=clamp8(acc[i]*k);d[p+1]=clamp8(acc[oplane+i]*k);d[p+2]=clamp8(acc[2*oplane+i]*k);d[p+3]=255;
     }
     octx.putImageData(id,0,0);
+    if(key==="sr"&&$("scale").value==="2"){ // ×4 de la red → ×2 reduciendo con suavizado
+      const c2=document.createElement("canvas");c2.width=W*2;c2.height=H*2;
+      const g=c2.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+      g.drawImage(oc,0,0,W*2,H*2);oc=c2;
+    }
     outCanvas=oc;drawCompare(srcImg,oc);
+    $("info").textContent=W+" × "+H+" → "+oc.width+" × "+oc.height;
     $("dl").disabled=false;
     setStatus(T("done")+" "+((performance.now()-t0)/1000).toFixed(1)+" s · "+T("backend")+": "+backend);
   }catch(e){
     console.error(e);setStatus("Error: "+(e&&e.message||e),true);
   }finally{
-    $("prog").classList.add("hidden");$("go").disabled=false;
+    $("prog").classList.add("hidden");$("go").disabled=false;$("mode").disabled=false;
   }
 }
 const clamp8=v=>v<=0?0:v>=1?255:Math.round(v*255);
@@ -271,6 +315,7 @@ window.addEventListener("resize",sizeTop);
   box.addEventListener("pointermove",e=>{if(drag)set(e.clientX)});
   box.addEventListener("pointerup",()=>drag=false);
 })();
+onMode();
 </script>
 </body>
 </html>
