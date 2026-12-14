@@ -4,6 +4,9 @@ Quita el desenfoque de movimiento de tus fotos **en el navegador**, sin subir na
 
 **En vivo / Live:** https://unfantasmaenelsistema.github.io/GhostDeblur/
 
+## Versión de escritorio (Windows)
+Más calidad y velocidad con GPU (DirectML): NAFNet w64, Real-ESRGAN x4plus, SwinIR para bloques JPEG y proceso por carpetas. Descarga en [Releases](https://github.com/unfantasmaenelsistema/GhostDeblur/releases/latest); código y detalles en [`desktop/`](desktop/README.md).
+
 ## Cómo funciona
 - Modelo **NAFNet-GoPro-width32** (Chen et al., *Simple Baselines for Image Restoration*, ECCV 2022, licencia MIT), exportado a ONNX (`_build/export.py`, diferencia máxima con PyTorch ≈ 4·10⁻⁴).
 - Se ejecuta con **onnxruntime-web**: WebGPU si el navegador lo tiene, WASM si no.

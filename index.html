@@ -86,6 +86,11 @@ select{background:var(--card2);color:var(--tx);border:1px solid var(--bd);border
   </div>
 
   <div class="card">
+    <h2 id="t_h_dl"></h2>
+    <p id="t_dl"></p>
+    <a class="btn pri" id="t_dlbtn" href="https://github.com/unfantasmaenelsistema/GhostDeblur/releases/latest" target="_blank" rel="noopener"></a>
+  </div>
+  <div class="card">
     <h2 id="t_h_how"></h2>
     <p id="t_how"></p>
   </div>
@@ -110,6 +115,7 @@ h_lim:"Límites honestos",lim:["Está entrenado para desenfoque de movimiento. U
 m_deblur:"Desenfoque de movimiento (NAFNet)",m_sr:"Pixelado / baja resolución (Real-ESRGAN)",goSr:"Quitar pixelado",scaleLbl:"Ampliar ×",
 loadingSr:"Cargando el modelo (5 MB)…",how2:"El modo de pixelado usa Real-ESRGAN realesr-general-x4v3 (BSD-3), una red de superresolución compacta: amplía ×4 (o ×2) y reconstruye bordes y texturas.",
 lim2:"Un mosaico de censura (cara o matrícula pixelada a propósito) no se puede recuperar: la información se destruyó y el modelo solo inventaría detalle plausible.",resizedSr:"Imagen reducida a {n} px de lado largo (la salida será ×4).",
+h_dl:"Versión de escritorio (Windows)",dl:"Más calidad y mucha más velocidad con tu GPU (NVIDIA, AMD o Intel): modelo NAFNet grande, Real-ESRGAN x4plus y un modo para bloques JPEG (SwinIR), con proceso por carpetas. Una foto de 12 MP se desenfoca en unos 10 s.",dlbtn:"Descargar GhostDeblur Desktop (≈620 MB)",
 foot:"Un proyecto de Un Fantasma en el Sistema · NAFNet © megvii-model (MIT) · Real-ESRGAN © xinntao (BSD-3)"},
 en:{intro:"Recover sharpness in photos blurred by camera or subject motion. The NAFNet neural network runs in your browser: your photo never leaves your computer.",
 drop:"Drop a photo here, paste with Ctrl+V or click to choose",drop2:"JPG, PNG or WebP",go:"Remove blur",dl:"Download PNG",
@@ -120,6 +126,7 @@ h_lim:"Honest limits",lim:["It is trained for motion blur. Out-of-focus or very 
 m_deblur:"Motion blur (NAFNet)",m_sr:"Pixelation / low resolution (Real-ESRGAN)",goSr:"Remove pixelation",scaleLbl:"Upscale ×",
 loadingSr:"Loading the model (5 MB)…",how2:"Pixelation mode uses Real-ESRGAN realesr-general-x4v3 (BSD-3), a compact super-resolution network: it upscales ×4 (or ×2) and rebuilds edges and textures.",
 lim2:"A censorship mosaic (a deliberately pixelated face or plate) cannot be recovered: the information is gone and the model would only invent plausible detail.",resizedSr:"Image reduced to {n} px on its long side (output will be ×4).",
+h_dl:"Desktop version (Windows)",dl:"More quality and far more speed with your GPU (NVIDIA, AMD or Intel): large NAFNet model, Real-ESRGAN x4plus and a JPEG-block mode (SwinIR), with folder batch processing. A 12 MP photo is deblurred in about 10 s.",dlbtn:"Download GhostDeblur Desktop (≈620 MB)",
 foot:"A project by Un Fantasma en el Sistema · NAFNet © megvii-model (MIT) · Real-ESRGAN © xinntao (BSD-3)"}};
 let lang=localStorage.getItem("gd_lang")||(navigator.language||"es").slice(0,2)==="en"?"en":"es";
 if(localStorage.getItem("gd_lang"))lang=localStorage.getItem("gd_lang");
@@ -132,6 +139,7 @@ function applyLang(){
   $("t_h_how").textContent=T("h_how");$("t_how").textContent=T("how");$("t_h_lim").textContent=T("h_lim");
   $("t_lim").innerHTML="";T("lim").forEach(x=>{const li=document.createElement("li");li.textContent=x;$("t_lim").appendChild(li)});
   $("t_foot").textContent=T("foot");
+  $("t_h_dl").textContent=T("h_dl");$("t_dl").textContent=T("dl");$("t_dlbtn").textContent=T("dlbtn");
   $("t_how").textContent=T("how")+" "+T("how2");
   const li=document.createElement("li");li.textContent=T("lim2");$("t_lim").appendChild(li);
   const mv=$("mode").value||"deblur";$("mode").innerHTML="";
