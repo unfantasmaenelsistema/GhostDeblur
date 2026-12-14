@@ -63,7 +63,7 @@ select{background:var(--card2);color:var(--tx);border:1px solid var(--bd);border
     <p id="t_intro"></p>
   </div>
 
-  <div class="row"><select id="mode"></select><select id="scale" class="hidden"></select></div>
+  <div class="row"><select id="mode"></select><select id="scale" class="hidden"></select><select id="jq" class="hidden"></select></div>
 
   <div id="drop" tabindex="0" role="button">
     <b id="t_drop"></b><br><span class="stat" id="t_drop2"></span>
@@ -112,7 +112,7 @@ before:"Original",after:"Resultado",loadingModel:"Cargando el modelo (70 MB, sol
 running:"Procesando",done:"Hecho en",backend:"Motor",notimg:"Eso no parece una imagen.",resized:"Imagen reducida a {n} px de lado largo para que quepa en memoria.",
 h_how:"Cómo funciona",how:"Usa NAFNet (Chen et al., ECCV 2022, licencia MIT) entrenado con el conjunto GoPro, convertido a ONNX y ejecutado con onnxruntime-web (WebGPU o WASM). La foto se divide en teselas de 256×256 con solape y se recompone con mezcla suave.",
 h_lim:"Límites honestos",lim:["Está entrenado para desenfoque de movimiento. Una foto desenfocada por mal enfoque o con mucho ruido mejorará poco.","No inventa detalle que no existe: afila lo que el movimiento ha emborronado.","Con WebGPU (Chrome/Edge recientes) tarda segundos; sin él usa WASM, bastante más lento en fotos grandes."],
-m_deblur:"Desenfoque de movimiento (NAFNet)",m_sr:"Pixelado / baja resolución (Real-ESRGAN)",goSr:"Quitar pixelado",scaleLbl:"Ampliar ×",
+m_deblur:"Desenfoque de movimiento (NAFNet)",m_sr:"Pixelado / baja resolución (Real-ESRGAN)",m_jpeg:"Bloques JPEG (SwinIR)",goJpeg:"Quitar bloques JPEG",loadingJpeg:"Cargando el modelo (52 MB, solo la primera vez)…",jqLbl:"Calidad JPEG original ~",resizedJpeg:"Imagen reducida a {n} px de lado largo (este modo es lento).",slow:"Este modo es lento: unos 30 s por megapíxel con GPU dedicada.",goSr:"Quitar pixelado",scaleLbl:"Ampliar ×",
 loadingSr:"Cargando el modelo (5 MB)…",how2:"El modo de pixelado usa Real-ESRGAN realesr-general-x4v3 (BSD-3), una red de superresolución compacta: amplía ×4 (o ×2) y reconstruye bordes y texturas.",
 lim2:"Un mosaico de censura (cara o matrícula pixelada a propósito) no se puede recuperar: la información se destruyó y el modelo solo inventaría detalle plausible.",resizedSr:"Imagen reducida a {n} px de lado largo (la salida será ×4).",
 h_dl:"Versión de escritorio (Windows)",dl:"Más calidad y mucha más velocidad con tu GPU (NVIDIA, AMD o Intel): modelo NAFNet grande, Real-ESRGAN x4plus y un modo para bloques JPEG (SwinIR), con proceso por carpetas. Una foto de 12 MP se desenfoca en unos 10 s.",dlbtn:"Descargar GhostDeblur Desktop (≈620 MB)",
@@ -123,7 +123,7 @@ before:"Original",after:"Result",loadingModel:"Loading the model (70 MB, first t
 running:"Processing",done:"Done in",backend:"Engine",notimg:"That does not look like an image.",resized:"Image reduced to {n} px on its long side to fit in memory.",
 h_how:"How it works",how:"It uses NAFNet (Chen et al., ECCV 2022, MIT license) trained on the GoPro dataset, converted to ONNX and run with onnxruntime-web (WebGPU or WASM). The photo is split into overlapping 256×256 tiles and blended back together.",
 h_lim:"Honest limits",lim:["It is trained for motion blur. Out-of-focus or very noisy photos improve little.","It does not invent detail that is not there: it sharpens what motion smeared.","With WebGPU (recent Chrome/Edge) it takes seconds; without it, WASM is much slower on large photos."],
-m_deblur:"Motion blur (NAFNet)",m_sr:"Pixelation / low resolution (Real-ESRGAN)",goSr:"Remove pixelation",scaleLbl:"Upscale ×",
+m_deblur:"Motion blur (NAFNet)",m_sr:"Pixelation / low resolution (Real-ESRGAN)",m_jpeg:"JPEG blocks (SwinIR)",goJpeg:"Remove JPEG blocks",loadingJpeg:"Loading the model (52 MB, first time only)…",jqLbl:"Original JPEG quality ~",resizedJpeg:"Image reduced to {n} px on its long side (this mode is slow).",slow:"This mode is slow: about 30 s per megapixel on a dedicated GPU.",goSr:"Remove pixelation",scaleLbl:"Upscale ×",
 loadingSr:"Loading the model (5 MB)…",how2:"Pixelation mode uses Real-ESRGAN realesr-general-x4v3 (BSD-3), a compact super-resolution network: it upscales ×4 (or ×2) and rebuilds edges and textures.",
 lim2:"A censorship mosaic (a deliberately pixelated face or plate) cannot be recovered: the information is gone and the model would only invent plausible detail.",resizedSr:"Image reduced to {n} px on its long side (output will be ×4).",
 h_dl:"Desktop version (Windows)",dl:"More quality and far more speed with your GPU (NVIDIA, AMD or Intel): large NAFNet model, Real-ESRGAN x4plus and a JPEG-block mode (SwinIR), with folder batch processing. A 12 MP photo is deblurred in about 10 s.",dlbtn:"Download GhostDeblur Desktop (≈620 MB)",
@@ -143,10 +143,11 @@ function applyLang(){
   $("t_how").textContent=T("how")+" "+T("how2");
   const li=document.createElement("li");li.textContent=T("lim2");$("t_lim").appendChild(li);
   const mv=$("mode").value||"deblur";$("mode").innerHTML="";
-  [["deblur",T("m_deblur")],["sr",T("m_sr")]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;$("mode").appendChild(o)});$("mode").value=mv;
+  [["deblur",T("m_deblur")],["sr",T("m_sr")],["jpeg",T("m_jpeg")]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;$("mode").appendChild(o)});$("mode").value=mv;
   const sv=$("scale").value||"4";$("scale").innerHTML="";
   [4,2].forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=T("scaleLbl")+n;$("scale").appendChild(o)});$("scale").value=sv;
-  $("go").textContent=$("mode").value==="sr"?T("goSr"):T("go");
+  $("go").textContent=goText();
+  const jv=$("jq").value||"20";$("jq").innerHTML="";[10,20,30,40].forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=T("jqLbl")+n;$("jq").appendChild(o)});$("jq").value=jv;
 }
 $("lang").onclick=()=>{lang=lang==="es"?"en":"es";localStorage.setItem("gd_lang",lang);applyLang()};
 function applyTheme(t){document.documentElement.dataset.theme=t;$("theme").textContent=t==="dark"?"☾":"☀";localStorage.setItem("gd_theme",t)}
@@ -156,12 +157,15 @@ applyTheme(localStorage.getItem("gd_theme")||"dark");applyLang();
 /* ---------- estado ---------- */
 const MODES={
   deblur:{model:"models/nafnet_gopro_w32.onnx",tile:256,over:32,scale:1,maxSide:4096,loading:"loadingModel"},
-  sr:{model:"models/realesr_general_x4v3.onnx",tile:128,over:16,scale:4,maxSide:1024,loading:"loadingSr"}
+  sr:{model:"models/realesr_general_x4v3.onnx",tile:128,over:16,scale:4,maxSide:1024,loading:"loadingSr"},
+  jpeg:{model:"models/swinir_jpeg20.onnx",tile:126,over:14,scale:1,maxSide:2048,loading:"loadingJpeg"}
 };
 let srcBmp=null,srcImg=null,srcData=null,W=0,H=0,outCanvas=null,backend="",resizeMsg="";
 const sessions={};
 const curMode=()=>MODES[$("mode").value];
+function modelOf(key){const M=MODES[key];return key==="jpeg"?"models/swinir_jpeg"+$("jq").value+".onnx":M.model}
 
+function goText(){return {deblur:T("go"),sr:T("goSr"),jpeg:T("goJpeg")}[$("mode").value]}
 function setStatus(s,err){$("status").textContent=s;$("status").className="stat"+(err?" err":"")}
 
 /* ---------- carga de imagen ---------- */
@@ -171,13 +175,13 @@ function prepare(){
   let w=srcBmp.width,h=srcBmp.height;resizeMsg="";
   const m=Math.max(w,h);
   if(m>M.maxSide){const k=M.maxSide/m;w=Math.round(w*k);h=Math.round(h*k);
-    resizeMsg=T($("mode").value==="sr"?"resizedSr":"resized").replace("{n}",M.maxSide)}
+    resizeMsg=T({sr:"resizedSr",jpeg:"resizedJpeg",deblur:"resized"}[$("mode").value]).replace("{n}",M.maxSide)}
   const c=document.createElement("canvas");c.width=w;c.height=h;
   c.getContext("2d").drawImage(srcBmp,0,0,w,h);
   srcImg=c;W=w;H=h;srcData=c.getContext("2d").getImageData(0,0,w,h);
   outCanvas=null;$("dl").disabled=true;$("go").disabled=false;
   $("info").textContent=w+" × "+h;
-  drawCompare(c,c);setStatus(resizeMsg||T("ready"));
+  drawCompare(c,c);setStatus((resizeMsg||T("ready"))+($("mode").value==="jpeg"?" "+T("slow"):""));
 }
 async function loadFile(f){
   if(!f||!f.type.startsWith("image/")){setStatus(T("notimg"),true);return}
@@ -186,7 +190,8 @@ async function loadFile(f){
 function onMode(){
   const sr=$("mode").value==="sr";
   $("scale").classList.toggle("hidden",!sr);
-  $("go").textContent=sr?T("goSr"):T("go");
+  $("jq").classList.toggle("hidden",$("mode").value!=="jpeg");
+  $("go").textContent=goText();
   $("cIn").classList.toggle("pix",sr);
   prepare();
 }
@@ -201,13 +206,15 @@ window.addEventListener("paste",e=>{const f=[...e.clipboardData.files][0];if(f)l
 
 /* ---------- modelo ---------- */
 function getSession(key){
-  if(sessions[key])return sessions[key];
+  const url=modelOf(key), ck=url;
+  if(sessions[ck])return sessions[ck];
   const M=MODES[key];
   const p=(async()=>{
     ort.env.wasm.wasmPaths=new URL("ort/",document.baseURI).href;
     ort.env.wasm.numThreads=1; // GitHub Pages no manda COOP/COEP: sin hilos
     setStatus(T(M.loading));
-    const buf=await (await fetch(M.model)).arrayBuffer();
+    ort.env.webgpu.powerPreference="high-performance";
+    const buf=await (await fetch(url)).arrayBuffer();
     const eps=[];
     if(navigator.gpu){
       try{const ad=await navigator.gpu.requestAdapter(); if(ad)eps.push("webgpu")}catch(e){}
@@ -222,8 +229,8 @@ function getSession(key){
     }
     throw lastErr;
   })();
-  sessions[key]=p;
-  p.catch(()=>{delete sessions[key]});
+  sessions[ck]=p;
+  p.catch(()=>{delete sessions[ck]});
   return p;
 }
 

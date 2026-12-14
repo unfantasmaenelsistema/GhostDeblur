@@ -16,6 +16,9 @@ Más calidad y velocidad con GPU (DirectML): NAFNet w64, Real-ESRGAN x4plus, Swi
 ## Modo pixelado / baja resolución
 Segundo modelo: **Real-ESRGAN realesr-general-x4v3** (SRVGGNetCompact, BSD-3, ~5 MB), exportado con `_build/export_esrgan.py`. Amplía ×4 (o ×2 reduciendo el resultado) y se aplica por teselas de 128×128 (entrada máx. 1024 px de lado largo). El modelo se descarga solo si se elige este modo. Está entrenado con criterio perceptual: la imagen se ve más limpia, pero su PSNR frente al original puede ser inferior al de una ampliación bilineal.
 
+## Modo bloques JPEG
+Tercer modelo: **SwinIR color JPEG CAR** (Apache-2.0, ~52 MB por calidad), calidades 10/20/30/40 a elegir, teselas de 126×126 (múltiplo de la ventana 7). Prueba: calidad 10, 32,1 → 36,3 dB. Con GPU dedicada (probado en Chrome con RTX) ~0,4 s por tesela, unos 30 s por megapíxel; en una GPU integrada es ~25× más lento (el navegador integrado del panel de Claude solo veía la iGPU AMD). Entrada máxima 2048 px. Licencia: `LICENSE-SwinIR`.
+
 ## Límites
 Un mosaico de censura (cara o matrícula pixelada a propósito) **no se puede recuperar**: la información se destruyó y cualquier modelo solo inventaría detalle.
 
@@ -28,4 +31,4 @@ python _build/build.py          # genera index.html (inserta el logo)
 Para regenerar el modelo hay que descargar `NAFNet-GoPro-width32.pth` del repositorio oficial de NAFNet y ejecutar `python _build/export.py`.
 
 ## Licencias
-Código: MIT. Modelo y arquitectura: MIT © megvii-model (`LICENSE-NAFNet`). Real-ESRGAN: BSD-3 © xinntao (`LICENSE-RealESRGAN`). onnxruntime-web: MIT © Microsoft.
+Código: MIT. SwinIR: Apache-2.0 © Jingyun Liang (`LICENSE-SwinIR`). Modelo y arquitectura NAFNet: MIT © megvii-model (`LICENSE-NAFNet`). Real-ESRGAN: BSD-3 © xinntao (`LICENSE-RealESRGAN`). onnxruntime-web: MIT © Microsoft.
