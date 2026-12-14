@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GhostDeblur · Quita el desenfoque de tus fotos en el navegador</title>
+<meta name="description" content="Recupera nitidez en fotos movidas con NAFNet. Todo se ejecuta en tu navegador: tu foto no se sube a ningún servidor.">
+<link rel="icon" href="data:image/png;base64,__LOGO__">
+<style>
+:root{--r:14px}
+html[data-theme=dark]{--bg:#0b0f14;--card:#121923;--card2:#17212e;--tx:#e6edf5;--mut:#8da0b5;--ac:#3ddc97;--ac2:#1fa36a;--bd:#243244;--err:#ff6b6b}
+html[data-theme=light]{--bg:#f3f6fa;--card:#ffffff;--card2:#eef2f7;--tx:#16202c;--mut:#5b6d80;--ac:#0e9f63;--ac2:#0b7d4d;--bd:#d5dde7;--err:#c62828}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+a{color:var(--ac)}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+header img{width:40px;height:40px;border-radius:10px}
+header h1{font-size:20px;margin:0}
+header .sp{flex:1}
+.btn{background:var(--card2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--ac)}
+.btn.pri{background:var(--ac);color:#04110b;border-color:var(--ac);font-weight:600}
+.btn.pri:hover{background:var(--ac2);color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+main{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
+.hero p{color:var(--mut);margin:.2em 0 1em}
+#drop{border:2px dashed var(--bd);border-radius:var(--r);background:var(--card);padding:46px 20px;text-align:center;cursor:pointer;transition:.15s}
+#drop.over,#drop:hover{border-color:var(--ac);background:var(--card2)}
+#drop b{font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.stat{color:var(--mut);font-size:14px}
+progress{width:100%;height:10px;accent-color:var(--ac)}
+#cmp{position:relative;width:100%;border-radius:var(--r);overflow:hidden;background:#000;border:1px solid var(--bd);user-select:none;touch-action:none;display:none}
+#cmp canvas{display:block;width:100%;height:auto}
+#cmp .top{position:absolute;inset:0;overflow:hidden;width:50%}
+#cmp .top canvas{width:auto;height:100%;max-width:none}
+#cmp .bar{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--ac);transform:translateX(-50%);cursor:ew-resize}
+#cmp .bar::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--ac);color:#04110b;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700}
+#cmp .tag{position:absolute;top:10px;padding:3px 10px;border-radius:20px;background:rgba(0,0,0,.6);color:#fff;font-size:13px}
+#cmp .tl{left:10px}#cmp .tr{right:10px}
+.err{color:var(--err)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:16px 20px;margin-top:26px}
+.card h2{margin:.1em 0 .4em;font-size:18px}
+.card li,.card p{color:var(--mut)}
+footer{text-align:center;color:var(--mut);font-size:14px;padding:20px}
+#cmp.show{display:block}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/png;base64,__LOGO__" alt="Un Fantasma en el Sistema">
+  <h1>GhostDeblur</h1>
+  <span class="sp"></span>
+  <a class="btn" href="https://www.unfantasmaenelsistema.com" target="_blank" rel="noopener">unfantasmaenelsistema.com</a>
+  <button class="btn" id="lang">EN</button>
+  <button class="btn" id="theme">☾</button>
+</header>
+<main>
+  <div class="hero">
+    <p id="t_intro"></p>
+  </div>
+
+  <div id="drop" tabindex="0" role="button">
+    <b id="t_drop"></b><br><span class="stat" id="t_drop2"></span>
+    <input type="file" id="file" accept="image/*" class="hidden">
+  </div>
+
+  <div class="row">
+    <button class="btn pri" id="go" disabled></button>
+    <button class="btn" id="dl" disabled></button>
+    <span class="stat" id="info"></span>
+  </div>
+  <progress id="prog" value="0" max="1" class="hidden"></progress>
+  <div class="stat" id="status"></div>
+
+  <div id="cmp">
+    <canvas id="cOut"></canvas>
+    <div class="top"><canvas id="cIn"></canvas></div>
+    <div class="bar" id="bar"></div>
+    <span class="tag tl" id="t_before"></span><span class="tag tr" id="t_after"></span>
+  </div>
+
+  <div class="card">
+    <h2 id="t_h_how"></h2>
+    <p id="t_how"></p>
+  </div>
+  <div class="card">
+    <h2 id="t_h_lim"></h2>
+    <ul id="t_lim"></ul>
+  </div>
+</main>
+<footer id="t_foot"></footer>
+
+<script src="ort/ort.webgpu.min.js"></script>
+<script>
+"use strict";
+/* ---------- i18n ---------- */
+const I18N={
+es:{intro:"Recupera nitidez en fotos movidas por el movimiento de la cámara o del sujeto. La red neuronal NAFNet se ejecuta en tu navegador: tu foto nunca sale de tu equipo.",
+drop:"Arrastra una foto aquí, pega con Ctrl+V o haz clic para elegirla",drop2:"JPG, PNG o WebP",go:"Quitar desenfoque",dl:"Descargar PNG",
+before:"Original",after:"Resultado",loadingModel:"Cargando el modelo (70 MB, solo la primera vez)…",ready:"Listo.",
+running:"Procesando",done:"Hecho en",backend:"Motor",notimg:"Eso no parece una imagen.",resized:"Imagen reducida a {n} px de lado largo para que quepa en memoria.",
+h_how:"Cómo funciona",how:"Usa NAFNet (Chen et al., ECCV 2022, licencia MIT) entrenado con el conjunto GoPro, convertido a ONNX y ejecutado con onnxruntime-web (WebGPU o WASM). La foto se divide en teselas de 256×256 con solape y se recompone con mezcla suave.",
+h_lim:"Límites honestos",lim:["Está entrenado para desenfoque de movimiento. Una foto desenfocada por mal enfoque o con mucho ruido mejorará poco.","No inventa detalle que no existe: afila lo que el movimiento ha emborronado.","Con WebGPU (Chrome/Edge recientes) tarda segundos; sin él usa WASM, bastante más lento en fotos grandes."],
+foot:"Un proyecto de Un Fantasma en el Sistema · Modelo NAFNet © megvii-model (MIT)"},
+en:{intro:"Recover sharpness in photos blurred by camera or subject motion. The NAFNet neural network runs in your browser: your photo never leaves your computer.",
+drop:"Drop a photo here, paste with Ctrl+V or click to choose",drop2:"JPG, PNG or WebP",go:"Remove blur",dl:"Download PNG",
+before:"Original",after:"Result",loadingModel:"Loading the model (70 MB, first time only)…",ready:"Ready.",
+running:"Processing",done:"Done in",backend:"Engine",notimg:"That does not look like an image.",resized:"Image reduced to {n} px on its long side to fit in memory.",
+h_how:"How it works",how:"It uses NAFNet (Chen et al., ECCV 2022, MIT license) trained on the GoPro dataset, converted to ONNX and run with onnxruntime-web (WebGPU or WASM). The photo is split into overlapping 256×256 tiles and blended back together.",
+h_lim:"Honest limits",lim:["It is trained for motion blur. Out-of-focus or very noisy photos improve little.","It does not invent detail that is not there: it sharpens what motion smeared.","With WebGPU (recent Chrome/Edge) it takes seconds; without it, WASM is much slower on large photos."],
+foot:"A project by Un Fantasma en el Sistema · NAFNet model © megvii-model (MIT)"}};
+let lang=localStorage.getItem("gd_lang")||(navigator.language||"es").slice(0,2)==="en"?"en":"es";
+if(localStorage.getItem("gd_lang"))lang=localStorage.getItem("gd_lang");
+const $=id=>document.getElementById(id);
+function T(k){return I18N[lang][k]}
+function applyLang(){
+  document.documentElement.lang=lang;$("lang").textContent=lang==="es"?"EN":"ES";
+  $("t_intro").textContent=T("intro");$("t_drop").textContent=T("drop");$("t_drop2").textContent=T("drop2");
+  $("go").textContent=T("go");$("dl").textContent=T("dl");$("t_before").textContent=T("before");$("t_after").textContent=T("after");
+  $("t_h_how").textContent=T("h_how");$("t_how").textContent=T("how");$("t_h_lim").textContent=T("h_lim");
+  $("t_lim").innerHTML="";T("lim").forEach(x=>{const li=document.createElement("li");li.textContent=x;$("t_lim").appendChild(li)});
+  $("t_foot").textContent=T("foot");
+}
+$("lang").onclick=()=>{lang=lang==="es"?"en":"es";localStorage.setItem("gd_lang",lang);applyLang()};
+function applyTheme(t){document.documentElement.dataset.theme=t;$("theme").textContent=t==="dark"?"☾":"☀";localStorage.setItem("gd_theme",t)}
+$("theme").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+applyTheme(localStorage.getItem("gd_theme")||"dark");applyLang();
+
+/* ---------- estado ---------- */
+const TILE=256, OVER=32, STRIDE=TILE-OVER, MAXSIDE=4096;
+let srcImg=null, srcData=null, W=0,H=0, outCanvas=null, sessionP=null, backend="";
+
+function setStatus(s,err){$("status").textContent=s;$("status").className="stat"+(err?" err":"")}
+
+/* ---------- carga de imagen ---------- */
+async function loadFile(f){
+  if(!f||!f.type.startsWith("image/")){setStatus(T("notimg"),true);return}
+  const bmp=await createImageBitmap(f);
+  let w=bmp.width,h=bmp.height,msg="";
+  const m=Math.max(w,h);
+  if(m>MAXSIDE){const k=MAXSIDE/m;w=Math.round(w*k);h=Math.round(h*k);msg=T("resized").replace("{n}",MAXSIDE)}
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  c.getContext("2d").drawImage(bmp,0,0,w,h);
+  srcImg=c;W=w;H=h;srcData=c.getContext("2d").getImageData(0,0,w,h);
+  outCanvas=null;$("dl").disabled=true;$("go").disabled=false;
+  $("info").textContent=w+" × "+h;
+  drawCompare(c,c);setStatus(msg||T("ready"));
+}
+$("drop").onclick=()=>$("file").click();
+$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" ")$("file").click()};
+$("file").onchange=e=>loadFile(e.target.files[0]);
+["dragenter","dragover"].forEach(ev=>$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.add("over")}));
+["dragleave","drop"].forEach(ev=>$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.remove("over")}));
+$("drop").addEventListener("drop",e=>loadFile(e.dataTransfer.files[0]));
+window.addEventListener("paste",e=>{const f=[...e.clipboardData.files][0];if(f)loadFile(f)});
+
+/* ---------- modelo ---------- */
+async function getSession(){
+  if(sessionP)return sessionP;
+  sessionP=(async()=>{
+    ort.env.wasm.wasmPaths=new URL("ort/",document.baseURI).href;
+    ort.env.wasm.numThreads=1; // GitHub Pages no manda COOP/COEP: sin hilos
+    setStatus(T("loadingModel"));
+    const buf=await (await fetch("models/nafnet_gopro_w32.onnx")).arrayBuffer();
+    const eps=[];
+    if(navigator.gpu){
+      try{const ad=await navigator.gpu.requestAdapter(); if(ad)eps.push("webgpu")}catch(e){}
+    }
+    eps.push("wasm");
+    let lastErr;
+    for(const ep of eps){
+      try{
+        const s=await ort.InferenceSession.create(buf,{executionProviders:[ep],graphOptimizationLevel:"all"});
+        backend=ep.toUpperCase();return s;
+      }catch(e){lastErr=e;console.warn("EP falló",ep,e)}
+    }
+    throw lastErr;
+  })();
+  sessionP.catch(()=>{sessionP=null});
+  return sessionP;
+}
+
+/* ---------- inferencia por teselas ---------- */
+const mir=(i,n)=>{if(n===1)return 0;const p=2*n-2;i=((i%p)+p)%p;return i<n?i:p-i};
+function weightWin(){ // rampa lineal en los bordes solapados
+  const w=new Float32Array(TILE);
+  for(let i=0;i<TILE;i++){const d=Math.min(i,TILE-1-i);w[i]=Math.min(1,(d+1)/OVER)}
+  return w;
+}
+async function run(){
+  if(!srcData)return;
+  $("go").disabled=true;$("dl").disabled=true;
+  const t0=performance.now();
+  try{
+    const sess=await getSession();
+    const px=srcData.data, plane=W*H;
+    const acc=new Float32Array(plane*3), wsum=new Float32Array(plane);
+    const win=weightWin();
+    const xs=[],ys=[];
+    for(let x=0;;x+=STRIDE){xs.push(x);if(x+TILE>=W)break}
+    for(let y=0;;y+=STRIDE){ys.push(y);if(y+TILE>=H)break}
+    const total=xs.length*ys.length;let n=0;
+    $("prog").classList.remove("hidden");$("prog").max=total;$("prog").value=0;
+    const inBuf=new Float32Array(3*TILE*TILE);
+    for(const y0 of ys)for(const x0 of xs){
+      // tesela con reflexión en los bordes
+      for(let ty=0;ty<TILE;ty++){
+        const sy=mir(y0+ty,H);
+        for(let tx=0;tx<TILE;tx++){
+          const sx=mir(x0+tx,W), p=(sy*W+sx)*4, o=ty*TILE+tx;
+          inBuf[o]=px[p]/255;inBuf[TILE*TILE+o]=px[p+1]/255;inBuf[2*TILE*TILE+o]=px[p+2]/255;
+        }
+      }
+      const res=await sess.run({input:new ort.Tensor("float32",inBuf,[1,3,TILE,TILE])});
+      const out=res.output.data;
+      for(let ty=0;ty<TILE;ty++){
+        const y=y0+ty;if(y>=H)break;
+        for(let tx=0;tx<TILE;tx++){
+          const x=x0+tx;if(x>=W)break;
+          const wgt=win[ty]*win[tx], o=ty*TILE+tx, i=y*W+x;
+          acc[i]+=out[o]*wgt;acc[plane+i]+=out[TILE*TILE+o]*wgt;acc[2*plane+i]+=out[2*TILE*TILE+o]*wgt;
+          wsum[i]+=wgt;
+        }
+      }
+      n++;$("prog").value=n;
+      setStatus(T("running")+" "+n+"/"+total+"…");
+      await new Promise(r=>setTimeout(r,0)); // deja respirar a la UI
+    }
+    const oc=document.createElement("canvas");oc.width=W;oc.height=H;
+    const octx=oc.getContext("2d"), id=octx.createImageData(W,H), d=id.data;
+    for(let i=0;i<plane;i++){
+      const k=1/wsum[i], p=i*4;
+      d[p]=clamp8(acc[i]*k);d[p+1]=clamp8(acc[plane+i]*k);d[p+2]=clamp8(acc[2*plane+i]*k);d[p+3]=255;
+    }
+    octx.putImageData(id,0,0);
+    outCanvas=oc;drawCompare(srcImg,oc);
+    $("dl").disabled=false;
+    setStatus(T("done")+" "+((performance.now()-t0)/1000).toFixed(1)+" s · "+T("backend")+": "+backend);
+  }catch(e){
+    console.error(e);setStatus("Error: "+(e&&e.message||e),true);
+  }finally{
+    $("prog").classList.add("hidden");$("go").disabled=false;
+  }
+}
+const clamp8=v=>v<=0?0:v>=1?255:Math.round(v*255);
+$("go").onclick=run;
+$("dl").onclick=()=>{
+  if(!outCanvas)return;
+  outCanvas.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="deblur.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},"image/png");
+};
+
+/* ---------- comparador ---------- */
+function drawCompare(before,after){
+  for(const [id,src] of [["cOut",after],["cIn",before]]){
+    const c=$(id);c.width=src.width;c.height=src.height;c.getContext("2d").drawImage(src,0,0);
+  }
+  $("cmp").classList.add("show");sizeTop();
+}
+function sizeTop(){ // el lienzo superior mide lo mismo que el inferior
+  const r=$("cOut").getBoundingClientRect();
+  $("cIn").style.width=r.width+"px";$("cIn").style.height=r.height+"px";
+}
+window.addEventListener("resize",sizeTop);
+(function(){
+  const box=$("cmp");let drag=false;
+  const set=x=>{const r=box.getBoundingClientRect();let p=Math.max(0,Math.min(1,(x-r.left)/r.width));
+    box.querySelector(".top").style.width=(p*100)+"%";$("bar").style.left=(p*100)+"%"};
+  box.addEventListener("pointerdown",e=>{drag=true;box.setPointerCapture(e.pointerId);set(e.clientX)});
+  box.addEventListener("pointermove",e=>{if(drag)set(e.clientX)});
+  box.addEventListener("pointerup",()=>drag=false);
+})();
+</script>
+</body>
+</html>

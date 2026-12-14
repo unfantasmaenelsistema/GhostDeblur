@@ -1,0 +1,3 @@
+_build/*.pth
+_build/ort/
+__pycache__/
